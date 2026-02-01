@@ -1,0 +1,142 @@
+@startuml
+' Search and Indexing Subsystem Class Diagram
+
+package "Search API" {
+    interface IndexManager {
+        + initialize(): void
+        + shutdown(): void
+        + removeEntryIndexOperation(entry: WeblogEntry): void
+        + addEntryIndexOperation(entry: WeblogEntry): void
+        + addEntryReIndexOperation(entry: WeblogEntry): void
+        + rebuildWeblogIndex(weblog: Weblog): void
+        + rebuildWeblogIndex(): void
+        + executeIndexOperation(operation: IndexOperation): void
+        + search(term: String, weblog: Weblog, locale: String, pageNum: int, entryCount: int): SearchResultList
+    }
+
+    class SearchResultList {
+        - results: List<SearchResult>
+        - offset: int
+        - limit: int
+        - totalHits: int
+        + getResults(): List<SearchResult>
+        + getTotalHits(): int
+    }
+
+    class SearchResult {
+        - id: String
+        - title: String
+        - excerpt: String
+        - author: String
+        - pubTime: Date
+        - weblogHandle: String
+        + getPermalink(): String
+    }
+}
+
+package "Lucene Implementation" {
+    class LuceneIndexManager implements IndexManager {
+        - indexDir: File
+        - executorService: ExecutorService
+        - indexWriter: IndexWriter
+        - analyzer: Analyzer
+        + writeToIndex(entry: WeblogEntry): void
+        + removeFromIndex(entry: WeblogEntry): void
+        + getIndexReader(): IndexReader
+    }
+
+    abstract class IndexOperation {
+        # indexManager: LuceneIndexManager
+        + {abstract} run(): void
+    }
+
+    class AddEntryOperation extends IndexOperation {
+        - entry: WeblogEntry
+        + run(): void
+    }
+
+    class RemoveEntryOperation extends IndexOperation {
+        - entry: WeblogEntry
+        + run(): void
+    }
+
+    class ReIndexEntryOperation extends IndexOperation {
+        - entry: WeblogEntry
+        + run(): void
+    }
+
+    class RebuildWeblogIndexOperation extends IndexOperation {
+        - weblog: Weblog
+        + run(): void
+    }
+
+    class SearchOperation {
+        - term: String
+        - weblog: Weblog
+        - locale: String
+        - pageNum: int
+        - entryCount: int
+        + execute(indexManager: LuceneIndexManager): SearchResultList
+    }
+}
+
+package "Lucene Core" {
+    class IndexWriter {
+        + addDocument(doc: Document): void
+        + deleteDocuments(term: Term): void
+        + commit(): void
+        + close(): void
+    }
+
+    class IndexReader {
+        + document(docId: int): Document
+        + maxDoc(): int
+    }
+
+    class IndexSearcher {
+        + search(query: Query, n: int): TopDocs
+    }
+
+    class Analyzer {
+        + tokenStream(fieldName: String, reader: Reader): TokenStream
+    }
+
+    class Document {
+        + add(field: Field): void
+        + get(name: String): String
+    }
+}
+
+package "Domain Integration" {
+    class WeblogEntry {
+        - id: String
+        - title: String
+        - text: String
+        - summary: String
+        - pubTime: Timestamp
+        + getWeblog(): Weblog
+    }
+}
+
+' Relationships
+IndexManager ..> IndexOperation : executes
+IndexManager ..> SearchResultList : returns
+
+LuceneIndexManager ..> IndexWriter : uses for writing
+LuceneIndexManager ..> IndexReader : uses for reading
+LuceneIndexManager ..> Analyzer : uses for text analysis
+LuceneIndexManager ..> IndexOperation : executes via ExecutorService
+
+AddEntryOperation ..> WeblogEntry : indexes
+RemoveEntryOperation ..> WeblogEntry : removes from index
+ReIndexEntryOperation ..> WeblogEntry : re-indexes
+RebuildWeblogIndexOperation ..> Weblog : rebuilds index for
+
+SearchOperation ..> IndexSearcher : uses to query
+SearchOperation ..> SearchResultList : creates
+
+IndexWriter ..> Document : writes
+IndexReader ..> Document : reads
+IndexSearcher ..> IndexReader : searches
+
+@enduml

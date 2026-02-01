@@ -1,0 +1,129 @@
+@startuml User_Role_Management_Subsystem_Detailed
+!theme plain
+skinparam classAttributeIconSize 0
+
+' ============================================
+' USER AND ROLE MANAGEMENT SUBSYSTEM
+' ============================================
+
+package "Domain Model" {
+    
+    class User {
+        - id : String
+        - userName : String
+        - password : String
+        - screenName : String
+        - fullName : String
+        - emailAddress : String
+        - dateCreated : Date
+        - locale : String
+        - timeZone : String
+        - enabled : Boolean
+        
+        + getId() : String
+        + getUserName() : String
+        + getPassword() : String
+        + getFullName() : String
+        + getEmailAddress() : String
+        + resetPassword(newPassword : String) : void
+        + hasGlobalPermission(action : String) : boolean
+    }
+    
+    class UserRole {
+        - id : String
+        - userName : String
+        - roleName : String
+        
+        + getUser() : User
+        + getRoleName() : String
+    }
+    
+    class WeblogPermission {
+        - id : String
+        - userName : String
+        - permissionMask : String
+        - pending : Boolean
+        - dateCreated : Date
+        
+        + getWeblog() : Weblog
+        + getUser() : User
+        + hasAction(action : String) : boolean
+        + getActionsAsList() : List<String>
+    }
+    
+    class GlobalPermission {
+        - userName : String
+        - actions : List<String>
+        
+        + hasAction(action : String) : boolean
+    }
+}
+
+package "Business Logic" {
+    
+    interface UserManager {
+        + getUser(id : String) : User
+        + getUserByUserName(userName : String) : User
+        + addUser(user : User) : void
+        + saveUser(user : User) : void
+        + removeUser(user : User) : void
+        + grantRole(roleName : String, user : User) : void
+        + revokeRole(roleName : String, user : User) : void
+        + grantWeblogPermission(weblog : Weblog, user : User, actions : List<String>) : WeblogPermission
+        + revokeWeblogPermission(permission : WeblogPermission) : void
+        + getWeblogPermission(weblog : Weblog, user : User) : WeblogPermission
+        + checkPermission(perm : Permission, user : User) : boolean
+    }
+    
+    class JPAUserManagerImpl {
+        - strategy : JPAPersistenceStrategy
+        
+        + getUser(id : String) : User
+        + addUser(user : User) : void
+        + grantWeblogPermission(weblog : Weblog, user : User, actions : List<String>) : WeblogPermission
+        + checkPermission(perm : Permission, user : User) : boolean
+    }
+}
+
+package "Security" {
+    
+    class RollerUserDetailsService {
+        - userManager : UserManager
+        + loadUserByUsername(username : String) : UserDetails
+    }
+    
+    interface UserDetails {
+        + getUsername() : String
+        + getPassword() : String
+        + getAuthorities() : Collection<GrantedAuthority>
+    }
+    
+    interface Permission {
+        + getActions() : List<String>
+        + hasAction(action : String) : boolean
+    }
+}
+
+class Weblog {
+    - id : String
+    - handle : String
+    - name : String
+}
+
+class JPAPersistenceStrategy {
+    + store(obj : Object) : void
+    + remove(obj : Object) : void
+}
+
+' Relationships
+User "1" -- "0..*" UserRole
+User "1" -- "0..*" WeblogPermission
+WeblogPermission "*" -- "1" Weblog
+UserManager <|.. JPAUserManagerImpl
+UserManager ..> User : manages
+JPAUserManagerImpl --> JPAPersistenceStrategy
+RollerUserDetailsService --> UserManager
+Permission <|.. GlobalPermission
+Permission <|.. WeblogPermission
+
+@enduml

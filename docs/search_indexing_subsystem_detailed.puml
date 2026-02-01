@@ -1,0 +1,393 @@
+@startuml Search_Indexing_Subsystem_Detailed
+!theme plain
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+' ============================================
+' SEARCH AND INDEXING SUBSYSTEM - DETAILED
+' ============================================
+
+package "Search API" <<Rectangle>> {
+    
+    interface IndexManager {
+        + {abstract} initialize() : void
+        + {abstract} shutdown() : void
+        + {abstract} release() : void
+        + {abstract} isInconsistentAtStartup() : boolean
+        + {abstract} addEntryIndexOperation(entry : WeblogEntry) : void
+        + {abstract} addEntryReIndexOperation(entry : WeblogEntry) : void
+        + {abstract} rebuildWeblogIndex(weblog : Weblog) : void
+        + {abstract} rebuildWeblogIndex() : void
+        + {abstract} removeWeblogIndex(weblog : Weblog) : void
+        + {abstract} removeEntryIndexOperation(entry : WeblogEntry) : void
+        + {abstract} search(term : String, weblogHandle : String, category : String, locale : String, pageNum : int, entryCount : int, urlStrategy : URLStrategy) : SearchResultList
+    }
+    
+    class SearchResultList {
+        - results : List<SearchResult>
+        - offset : int
+        - limit : int
+        - totalHits : int
+        - term : String
+        - weblogHandle : String
+        - category : String
+        - locale : String
+        
+        + SearchResultList(term : String, weblogHandle : String, category : String, locale : String)
+        + getResults() : List<SearchResult>
+        + setResults(results : List<SearchResult>) : void
+        + getOffset() : int
+        + setOffset(offset : int) : void
+        + getLimit() : int
+        + setLimit(limit : int) : void
+        + getTotalHits() : int
+        + setTotalHits(hits : int) : void
+        + getTerm() : String
+        + getWeblogHandle() : String
+        + getCategory() : String
+        + getLocale() : String
+        + putInContext(ctx : Map<String, Object>) : void
+    }
+    
+    class SearchResult {
+        - id : String
+        - title : String
+        - excerpt : String
+        - author : String
+        - pubTime : Date
+        - weblogHandle : String
+        - url : String
+        
+        + SearchResult()
+        + getId() : String
+        + setId(id : String) : void
+        + getTitle() : String
+        + setTitle(title : String) : void
+        + getExcerpt() : String
+        + setExcerpt(excerpt : String) : void
+        + getAuthor() : String
+        + setAuthor(author : String) : void
+        + getPubTime() : Date
+        + setPubTime(time : Date) : void
+        + getWeblogHandle() : String
+        + setWeblogHandle(handle : String) : void
+        + getUrl() : String
+        + setUrl(url : String) : void
+        + getPermalink() : String
+    }
+}
+
+package "Lucene Implementation" <<Rectangle>> {
+    
+    class LuceneIndexManager {
+        - indexDir : File
+        - searcherManager : SearcherManager
+        - writer : IndexWriter
+        - analyzer : Analyzer
+        - executorService : ExecutorService
+        - inconsistentAtStartup : boolean
+        
+        + LuceneIndexManager()
+        + initialize() : void
+        + shutdown() : void
+        + release() : void
+        + isInconsistentAtStartup() : boolean
+        + addEntryIndexOperation(entry : WeblogEntry) : void
+        + addEntryReIndexOperation(entry : WeblogEntry) : void
+        + rebuildWeblogIndex(weblog : Weblog) : void
+        + rebuildWeblogIndex() : void
+        + removeWeblogIndex(weblog : Weblog) : void
+        + removeEntryIndexOperation(entry : WeblogEntry) : void
+        + search(term : String, weblogHandle : String, category : String, locale : String, pageNum : int, entryCount : int, urlStrategy : URLStrategy) : SearchResultList
+        + executeIndexOperation(operation : IndexOperation) : void
+        - getIndexWriter() : IndexWriter
+        - getSearcherManager() : SearcherManager
+        - getAnalyzer() : Analyzer
+        - writeToIndex(entry : WeblogEntry) : void
+        - removeFromIndex(entry : WeblogEntry) : void
+        - removeWeblogFromIndex(weblog : Weblog) : void
+        - buildDocument(entry : WeblogEntry) : Document
+    }
+    
+    abstract class IndexOperation {
+        # indexManager : LuceneIndexManager
+        
+        + IndexOperation(indexManager : LuceneIndexManager)
+        + {abstract} run() : void
+        # getIndexManager() : LuceneIndexManager
+    }
+    
+    class AddEntryOperation {
+        - entry : WeblogEntry
+        
+        + AddEntryOperation(indexManager : LuceneIndexManager, entry : WeblogEntry)
+        + run() : void
+    }
+    
+    class RemoveEntryOperation {
+        - entry : WeblogEntry
+        
+        + RemoveEntryOperation(indexManager : LuceneIndexManager, entry : WeblogEntry)
+        + run() : void
+    }
+    
+    class ReIndexEntryOperation {
+        - entry : WeblogEntry
+        
+        + ReIndexEntryOperation(indexManager : LuceneIndexManager, entry : WeblogEntry)
+        + run() : void
+    }
+    
+    class RebuildWeblogIndexOperation {
+        - weblog : Weblog
+        
+        + RebuildWeblogIndexOperation(indexManager : LuceneIndexManager, weblog : Weblog)
+        + run() : void
+    }
+    
+    class RemoveWeblogIndexOperation {
+        - weblog : Weblog
+        
+        + RemoveWeblogIndexOperation(indexManager : LuceneIndexManager, weblog : Weblog)
+        + run() : void
+    }
+    
+    class SearchOperation {
+        - term : String
+        - weblogHandle : String
+        - category : String
+        - locale : String
+        - pageNum : int
+        - entryCount : int
+        - urlStrategy : URLStrategy
+        
+        + SearchOperation(term : String, weblogHandle : String, category : String, locale : String, pageNum : int, entryCount : int, urlStrategy : URLStrategy)
+        + execute(indexManager : LuceneIndexManager) : SearchResultList
+        - buildQuery(term : String, weblogHandle : String, category : String, locale : String) : Query
+        - convertHitsToResults(hits : TopDocs, searcher : IndexSearcher, urlStrategy : URLStrategy) : List<SearchResult>
+    }
+}
+
+package "Apache Lucene Core" <<Rectangle>> {
+    
+    class IndexWriter {
+        - config : IndexWriterConfig
+        - directory : Directory
+        
+        + IndexWriter(dir : Directory, config : IndexWriterConfig)
+        + addDocument(doc : Document) : long
+        + updateDocument(term : Term, doc : Document) : long
+        + deleteDocuments(term : Term) : long
+        + deleteDocuments(query : Query) : long
+        + commit() : void
+        + close() : void
+        + flush() : void
+    }
+    
+    class SearcherManager {
+        - currentSearcher : IndexSearcher
+        
+        + SearcherManager(writer : IndexWriter, applyAllDeletes : boolean, writeAllDeletes : boolean, searcherFactory : SearcherFactory)
+        + acquire() : IndexSearcher
+        + release(searcher : IndexSearcher) : void
+        + maybeRefresh() : boolean
+        + close() : void
+    }
+    
+    class IndexSearcher {
+        - reader : IndexReader
+        
+        + IndexSearcher(reader : IndexReader)
+        + search(query : Query, n : int) : TopDocs
+        + search(query : Query, filter : Filter, n : int) : TopDocs
+        + doc(docID : int) : Document
+        + explain(query : Query, doc : int) : Explanation
+    }
+    
+    class Analyzer {
+        + {abstract} createComponents(fieldName : String) : TokenStreamComponents
+        + tokenStream(fieldName : String, reader : Reader) : TokenStream
+    }
+    
+    class StandardAnalyzer {
+        - stopWords : CharArraySet
+        
+        + StandardAnalyzer()
+        + StandardAnalyzer(stopWords : CharArraySet)
+        + createComponents(fieldName : String) : TokenStreamComponents
+    }
+    
+    class Document {
+        - fields : List<IndexableField>
+        
+        + Document()
+        + add(field : IndexableField) : void
+        + removeField(name : String) : void
+        + removeFields(name : String) : void
+        + get(name : String) : String
+        + getField(name : String) : IndexableField
+        + getFields() : List<IndexableField>
+    }
+    
+    class Field {
+        - name : String
+        - fieldsData : Object
+        - type : FieldType
+        
+        + Field(name : String, value : String, type : FieldType)
+        + Field(name : String, value : Reader, type : FieldType)
+        + name() : String
+        + stringValue() : String
+        + fieldType() : FieldType
+    }
+    
+    class Term {
+        - field : String
+        - bytes : BytesRef
+        
+        + Term(field : String, text : String)
+        + Term(field : String, bytes : BytesRef)
+        + field() : String
+        + text() : String
+        + bytes() : BytesRef
+    }
+    
+    abstract class Query {
+        - boost : float
+        
+        + {abstract} rewrite(reader : IndexReader) : Query
+        + {abstract} toString(field : String) : String
+        + setBoost(boost : float) : void
+        + getBoost() : float
+    }
+    
+    class TopDocs {
+        - totalHits : int
+        - scoreDocs : ScoreDoc[]
+        
+        + TopDocs(totalHits : int, scoreDocs : ScoreDoc[])
+        + getTotalHits() : int
+        + getScoreDocs() : ScoreDoc[]
+    }
+}
+
+package "Domain Integration" <<Rectangle>> {
+    
+    class WeblogEntry {
+        - id : String
+        - title : String
+        - text : String
+        - summary : String
+        - pubTime : Timestamp
+        - locale : String
+        
+        + getId() : String
+        + getTitle() : String
+        + getText() : String
+        + getSummary() : String
+        + getPubTime() : Timestamp
+        + getLocale() : String
+        + getWebsite() : Weblog
+        + getCategory() : WeblogCategory
+        + getCreatorUserName() : String
+    }
+    
+    class Weblog {
+        - id : String
+        - handle : String
+        - name : String
+        - locale : String
+        
+        + getId() : String
+        + getHandle() : String
+        + getName() : String
+        + getLocale() : String
+    }
+}
+
+' ============================================
+' RELATIONSHIPS
+' ============================================
+
+' Interface implementation
+IndexManager <|.. LuceneIndexManager : implements
+
+' Inheritance hierarchy
+IndexOperation <|-- AddEntryOperation : extends
+IndexOperation <|-- RemoveEntryOperation : extends
+IndexOperation <|-- ReIndexEntryOperation : extends
+IndexOperation <|-- RebuildWeblogIndexOperation : extends
+IndexOperation <|-- RemoveWeblogIndexOperation : extends
+
+' Analyzer hierarchy
+Analyzer <|-- StandardAnalyzer : extends
+
+' Manager uses operations
+LuceneIndexManager "1" --> "0..*" IndexOperation : executes >
+LuceneIndexManager --> SearchOperation : uses >
+
+' Manager uses Lucene components
+LuceneIndexManager "1" --> "1" IndexWriter : uses >
+LuceneIndexManager "1" --> "1" SearcherManager : manages >
+LuceneIndexManager "1" --> "1" Analyzer : uses >
+
+' SearcherManager provides IndexSearcher
+SearcherManager "1" --> "0..*" IndexSearcher : provides >
+
+' IndexWriter uses Document
+IndexWriter ..> Document : writes
+IndexWriter ..> Term : deletes by
+
+' IndexSearcher uses Query and returns TopDocs
+IndexSearcher ..> Query : executes
+IndexSearcher ..> TopDocs : returns
+IndexSearcher ..> Document : retrieves
+
+' Document contains Fields
+Document "1" *-- "0..*" Field : contains >
+
+' Operations work with domain objects
+AddEntryOperation --> WeblogEntry : indexes
+RemoveEntryOperation --> WeblogEntry : removes from index
+ReIndexEntryOperation --> WeblogEntry : re-indexes
+RebuildWeblogIndexOperation --> Weblog : rebuilds index for
+RemoveWeblogIndexOperation --> Weblog : removes from index
+
+' SearchOperation returns results
+SearchOperation ..> SearchResultList : creates
+SearchResultList "1" *-- "0..*" SearchResult : contains >
+
+' Manager returns search results
+IndexManager ..> SearchResultList : returns
+
+' Lucene Document building
+LuceneIndexManager ..> Document : creates
+LuceneIndexManager ..> Field : uses
+LuceneIndexManager ..> Term : uses
+
+note right of LuceneIndexManager
+  Uses ExecutorService for async
+  operations. All index operations
+  return immediately and execute
+  in background threads.
+end note
+
+note right of IndexOperation
+  Abstract base class for all
+  index operations. Uses Template
+  Method pattern with run().
+end note
+
+note bottom of SearchOperation
+  Builds Lucene Query from search
+  parameters. Supports filtering by
+  weblog, category, and locale.
+end note
+
+note top of StandardAnalyzer
+  Default analyzer for English text.
+  Tokenizes, lowercases, and removes
+  stop words.
+end note
+
+@enduml

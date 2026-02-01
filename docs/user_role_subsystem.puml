@@ -1,0 +1,91 @@
+@startuml
+' User and Role Management Subsystem Class Diagram
+
+package "Domain Model (POJOs)" {
+    class User {
+        - id: String
+        - userName: String
+        - password: String
+        - emailAddress: String
+        - screenName: String
+        - fullName: String
+        - locale: String
+        - timezone: String
+        - dateCreated: Date
+        - enabled: Boolean
+        + getRoles(): List<UserRole>
+        + getPermissions(): List<WeblogPermission>
+    }
+
+    class UserRole {
+        - id: String
+        - userName: String
+        - roleName: String
+        + getUser(): User
+    }
+
+    class WeblogPermission {
+        - id: String
+        - weblog: Weblog
+        - user: User
+        - permissionMask: String
+        - pending: Boolean
+        - dateCreated: Date
+        + hasAction(action: String): boolean
+        + getActionsAsList(): List<String>
+    }
+
+    class GlobalPermission {
+        - id: String
+        - userName: String
+        - actions: List<String>
+    }
+}
+
+package "Business Logic (Managers)" {
+    interface UserManager {
+        + getUser(id: String): User
+        + getUserByUserName(userName: String): User
+        + addUser(user: User): void
+        + saveUser(user: User): void
+        + removeUser(user: User): void
+        + grantRole(roleName: String, user: User): void
+        + revokeRole(roleName: String, user: User): void
+        + grantWeblogPermission(weblog: Weblog, user: User, actions: List<String>): void
+        + revokeWeblogPermission(permission: WeblogPermission): void
+        + getPermissions(weblog: Weblog): List<WeblogPermission>
+        + getPermission(weblog: Weblog, user: User): WeblogPermission
+    }
+
+    class JPAUserManagerImpl implements UserManager {
+        - strategy: JPAPersistenceStrategy
+        + checkPermission(permission: WeblogPermission, user: User): boolean
+    }
+}
+
+package "Security \u0026 Authentication" {
+    class RollerUserDetailsService {
+        + loadUserByUsername(username: String): UserDetails
+    }
+
+    interface UserDetails {
+        + getUsername(): String
+        + getPassword(): String
+        + getAuthorities(): Collection<GrantedAuthority>
+    }
+}
+
+' Relationships
+User "1" -- "*" UserRole : has global roles
+User "1" -- "*" WeblogPermission : has weblog permissions
+WeblogPermission "*" -- "1" Weblog : grants access to
+
+UserManager ..> User : manages
+UserManager ..> UserRole : manages
+UserManager ..> WeblogPermission : manages
+UserManager ..> GlobalPermission : manages
+
+RollerUserDetailsService ..> UserManager : uses to load
+RollerUserDetailsService ..> User : converts to UserDetails
+
+@enduml

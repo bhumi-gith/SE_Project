@@ -1,0 +1,94 @@
+@startuml
+' Weblog and Content Subsystem Class Diagram
+
+package "Domain Model (POJOs)" {
+    class Weblog {
+        - id: String
+        - handle: String
+        - name: String
+        + getEntries(): List<WeblogEntry>
+    }
+
+    class WeblogEntry {
+        - id: String
+        - title: String
+        - text: String
+        - status: String
+        + getComments(): List<WeblogEntryComment>
+    }
+
+    class WeblogEntryComment {
+        - id: String
+        - content: String
+        - name: String
+    }
+
+    class WeblogCategory {
+        - id: String
+        - name: String
+    }
+}
+
+package "Business Logic (Managers)" {
+    interface WeblogManager {
+        + getWeblog(id: String): Weblog
+        + getWeblogByHandle(handle: String): Weblog
+        + saveWeblog(weblog: Weblog): void
+    }
+
+    class JPAWeblogManagerImpl implements WeblogManager {
+        + removeWeblogContents(weblog: Weblog): void
+    }
+
+    interface WeblogEntryManager {
+        + getWeblogEntry(id: String): WeblogEntry
+        + saveWeblogEntry(entry: WeblogEntry): void
+        + getWeblogEntries(criteria: WeblogEntrySearchCriteria): List
+    }
+
+    class JPAWeblogEntryManagerImpl implements WeblogEntryManager {
+    }
+}
+
+package "Request Handling & UI" {
+    class PageServlet {
+        + doGet(req: HttpServletRequest, res: HttpServletResponse): void
+        - processHit(weblog: Weblog): void
+    }
+
+    class WeblogRequest {
+        - weblogHandle: String
+        - locale: String
+        + getWeblog(): Weblog
+    }
+
+    interface Renderer {
+        + render(model: Map, writer: Writer): void
+    }
+
+    class EntryEdit {
+        - bean: EntryBean
+        - entry: WeblogEntry
+        + execute(): String
+        + saveDraft(): String
+        + publish(): String
+    }
+}
+
+' Relationships
+Weblog "1" *-- "*" WeblogEntry : contains
+WeblogEntry "1" *-- "*" WeblogEntryComment : has
+WeblogEntry "*" -- "1" WeblogCategory : categorized by
+
+WeblogManager ..> Weblog : manages
+WeblogEntryManager ..> WeblogEntry : manages
+WeblogEntryManager ..> WeblogEntryComment : manages
+
+PageServlet ..> WeblogRequest : uses to parse URL
+PageServlet ..> Renderer : delegates rendering to
+PageServlet ..> WeblogManager : retrieves Weblog via
+
+EntryEdit ..> WeblogEntryManager : uses to save data
+EntryEdit ..> WeblogEntry : modifies
+
+@enduml

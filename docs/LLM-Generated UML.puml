@@ -1,0 +1,124 @@
+@startuml
+skinparam packageStyle rectangle
+skinparam classAttributeIconSize 0
+
+package "Security Layer" {
+
+interface UserDetails {
+  +getUsername(): String
+  +getPassword(): String
+  +getAuthorities(): Collection
+}
+
+class RollerUserDetailsService {
+  -userManager: UserManager
+  +loadUserByUsername(username: String): UserDetails
+}
+
+RollerUserDetailsService --> UserManager
+RollerUserDetailsService ..|> UserDetails
+}
+
+package "Business Logic Layer" {
+
+interface UserManager {
+  +getUser(id: String): User
+  +getUserByUserName(username: String): User
+  +addUser(user: User): void
+  +saveUser(user: User): void
+  +removeUser(user: User): void
+
+  +grantRole(roleName: String, user: User): void
+  +revokeRole(roleName: String, user: User): void
+
+  +grantWeblogPermission(weblog: Weblog, user: User, actions: List): WeblogPermission
+  +revokeWeblogPermission(permission: WeblogPermission): void
+
+  +checkPermission(permission: Permission, user: User): boolean
+}
+
+class JPAUserManagerImpl {
+  -strategy: JPAPersistenceStrategy
+}
+
+UserManager <|.. JPAUserManagerImpl
+
+JPAUserManagerImpl --> JPAPersistenceStrategy
+}
+
+package "Persistence Layer" {
+
+interface JPAPersistenceStrategy {
+  +store(obj: Object): void
+  +remove(obj: Object): void
+}
+
+}
+
+package "Domain Model" {
+
+class User {
+  -id: String
+  -userName: String
+  -password: String
+  -emailAddress: String
+  -fullName: String
+  -enabled: Boolean
+  -dateCreated: Date
+
+  +getId(): String
+  +getUserName(): String
+  +getEmailAddress(): String
+  +resetPassword(newPassword: String): void
+  +hasGlobalPermission(action: String): boolean
+}
+
+class UserRole {
+  -id: String
+  -userName: String
+  -roleName: String
+
+  +getRoleName(): String
+}
+
+class GlobalPermission {
+  -userName: String
+  -actions: List
+
+  +hasAction(action: String): boolean
+}
+
+class WeblogPermission {
+  -id: String
+  -userName: String
+  -permissionMask: String
+  -pending: Boolean
+  -dateCreated: Date
+
+  +hasAction(action: String): boolean
+  +getActionsAsList(): List
+}
+
+class Weblog {
+  -id: String
+  -handle: String
+  -name: String
+}
+
+interface Permission {
+  +getActions(): List
+  +hasAction(action: String): boolean
+}
+
+User "1" o-- "0..*" UserRole
+User "1" o-- "0..*" WeblogPermission
+User "1" o-- "0..*" GlobalPermission
+
+WeblogPermission "*" --> "1" Weblog
+
+Permission <|.. GlobalPermission
+Permission <|.. WeblogPermission
+
+}
+
+@enduml

@@ -1,0 +1,372 @@
+@startuml Weblog_Content_Subsystem_Detailed
+!theme plain
+skinparam classAttributeIconSize 0
+skinparam linetype ortho
+
+' ============================================
+' WEBLOG AND CONTENT SUBSYSTEM - DETAILED
+' ============================================
+
+package "Domain Model (POJOs)" <<Rectangle>> {
+    
+    class Weblog {
+        - id : String
+        - handle : String
+        - name : String
+        - tagline : String
+        - creatorUserName : String
+        - enableBloggerApi : Boolean
+        - editorPage : String
+        - bannedwordslist : String
+        - allowComments : Boolean
+        - defaultAllowComments : Boolean
+        - defaultCommentDays : Integer
+        - moderateComments : Boolean
+        - emailComments : Boolean
+        - emailAddress : String
+        - editorTheme : String
+        - locale : String
+        - timeZone : String
+        - dateCreated : Date
+        - defaultPlugins : String
+        - visible : Boolean
+        - active : Boolean
+        - entryDisplayCount : Integer
+        - lastModified : Date
+        - enableMultiLang : Boolean
+        - showAllLangs : Boolean
+        - about : String
+        - icon : String
+        - analyticsCode : String
+        
+        + getId() : String
+        + setId(id : String) : void
+        + getHandle() : String
+        + setHandle(handle : String) : void
+        + getName() : String
+        + setName(name : String) : void
+        + getTagline() : String
+        + setTagline(tagline : String) : void
+        + getCreator() : User
+        + getCreatorUserName() : String
+        + setCreatorUserName(userName : String) : void
+        + getTheme() : WeblogTheme
+        + getAllowComments() : Boolean
+        + setAllowComments(allow : Boolean) : void
+        + getDefaultAllowComments() : Boolean
+        + setDefaultAllowComments(allow : Boolean) : void
+        + getVisible() : Boolean
+        + setVisible(visible : Boolean) : void
+        + getActive() : Boolean
+        + setActive(active : Boolean) : void
+        + getDateCreated() : Date
+        + setDateCreated(date : Date) : void
+        + getLastModified() : Date
+        + setLastModified(date : Date) : void
+        + hasUserPermission(user : User, action : String) : boolean
+        + hasUserPermissions(user : User, actions : List<String>) : boolean
+        + toString() : String
+        + equals(other : Object) : boolean
+        + hashCode() : int
+    }
+    
+    class WeblogEntry {
+        - id : String
+        - title : String
+        - summary : String
+        - searchDescription : String
+        - text : String
+        - contentType : String
+        - contentSrc : String
+        - anchor : String
+        - pubTime : Timestamp
+        - updateTime : Timestamp
+        - status : PubStatus
+        - plugins : String
+        - allowComments : Boolean
+        - commentDays : Integer
+        - rightToLeft : Boolean
+        - pinnedToMain : Boolean
+        - locale : String
+        - creatorUserName : String
+        - notes : String
+        
+        + getId() : String
+        + setId(id : String) : void
+        + getTitle() : String
+        + setTitle(title : String) : void
+        + getSummary() : String
+        + setSummary(summary : String) : void
+        + getText() : String
+        + setText(text : String) : void
+        + getContentType() : String
+        + setContentType(type : String) : void
+        + getAnchor() : String
+        + setAnchor(anchor : String) : void
+        + getPubTime() : Timestamp
+        + setPubTime(time : Timestamp) : void
+        + getUpdateTime() : Timestamp
+        + setUpdateTime(time : Timestamp) : void
+        + getStatus() : PubStatus
+        + setStatus(status : PubStatus) : void
+        + getWebsite() : Weblog
+        + setWebsite(weblog : Weblog) : void
+        + getCategory() : WeblogCategory
+        + setCategory(category : WeblogCategory) : void
+        + getCreator() : User
+        + getCreatorUserName() : String
+        + setCreatorUserName(userName : String) : void
+        + getAllowComments() : Boolean
+        + setAllowComments(allow : Boolean) : void
+        + getCommentDays() : Integer
+        + setCommentDays(days : Integer) : void
+        + getTags() : Set<WeblogEntryTag>
+        + addTag(tag : String) : void
+        + getTagsAsString() : String
+        + getPermalink() : String
+        + getCommentsStillAllowed() : boolean
+        + getDisplayTitle() : String
+        + toString() : String
+        + equals(other : Object) : boolean
+        + hashCode() : int
+    }
+    
+    class WeblogEntryComment {
+        - id : String
+        - name : String
+        - email : String
+        - url : String
+        - content : String
+        - postTime : Timestamp
+        - status : CommentStatus
+        - notify : Boolean
+        - remoteHost : String
+        - referrer : String
+        - userAgent : String
+        - contentType : String
+        - plugins : String
+        
+        + getId() : String
+        + setId(id : String) : void
+        + getName() : String
+        + setName(name : String) : void
+        + getEmail() : String
+        + setEmail(email : String) : void
+        + getUrl() : String
+        + setUrl(url : String) : void
+        + getContent() : String
+        + setContent(content : String) : void
+        + getPostTime() : Timestamp
+        + setPostTime(time : Timestamp) : void
+        + getStatus() : CommentStatus
+        + setStatus(status : CommentStatus) : void
+        + getWeblogEntry() : WeblogEntry
+        + setWeblogEntry(entry : WeblogEntry) : void
+        + getNotify() : Boolean
+        + setNotify(notify : Boolean) : void
+        + getRemoteHost() : String
+        + setRemoteHost(host : String) : void
+        + getTimestamp() : long
+        + getApproved() : boolean
+        + getPending() : boolean
+        + getSpam() : boolean
+        + toString() : String
+        + equals(other : Object) : boolean
+        + hashCode() : int
+    }
+    
+    class WeblogCategory {
+        - id : String
+        - name : String
+        - description : String
+        - image : String
+        - position : Integer
+        
+        + getId() : String
+        + setId(id : String) : void
+        + getName() : String
+        + setName(name : String) : void
+        + getDescription() : String
+        + setDescription(desc : String) : void
+        + getWeblog() : Weblog
+        + setWeblog(weblog : Weblog) : void
+        + getPosition() : Integer
+        + setPosition(pos : Integer) : void
+        + toString() : String
+        + equals(other : Object) : boolean
+        + hashCode() : int
+    }
+    
+    class WeblogEntryTag {
+        - id : String
+        - name : String
+        - time : Timestamp
+        
+        + getId() : String
+        + setId(id : String) : void
+        + getName() : String
+        + setName(name : String) : void
+        + getWeblog() : Weblog
+        + setWeblog(weblog : Weblog) : void
+        + getWeblogEntry() : WeblogEntry
+        + setWeblogEntry(entry : WeblogEntry) : void
+        + getTime() : Timestamp
+        + setTime(time : Timestamp) : void
+        + toString() : String
+        + equals(other : Object) : boolean
+        + hashCode() : int
+    }
+    
+    enum PubStatus {
+        DRAFT
+        PUBLISHED
+        PENDING
+        SCHEDULED
+        UNSAVED
+    }
+    
+    enum CommentStatus {
+        APPROVED
+        PENDING
+        SPAM
+        DISAPPROVED
+    }
+}
+
+package "Business Logic (Managers)" <<Rectangle>> {
+    
+    interface WeblogManager {
+        + {abstract} getWeblog(id : String) : Weblog
+        + {abstract} getWeblogByHandle(handle : String) : Weblog
+        + {abstract} getWeblogByHandle(handle : String, enabled : Boolean) : Weblog
+        + {abstract} getWeblogs(enabled : Boolean, active : Boolean, startDate : Date, endDate : Date, offset : int, length : int) : List<Weblog>
+        + {abstract} getWeblogCount() : long
+        + {abstract} saveWeblog(weblog : Weblog) : void
+        + {abstract} addWeblog(weblog : Weblog) : void
+        + {abstract} removeWeblog(weblog : Weblog) : void
+        + {abstract} saveTemplate(template : WeblogTemplate) : void
+        + {abstract} removeTemplate(template : WeblogTemplate) : void
+        + {abstract} getPage(id : String) : WeblogTemplate
+        + {abstract} getPageByLink(weblog : Weblog, pagelink : String) : WeblogTemplate
+        + {abstract} getPages(weblog : Weblog) : List<WeblogTemplate>
+    }
+    
+    class JPAWeblogManagerImpl {
+        - strategy : JPAPersistenceStrategy
+        
+        + JPAWeblogManagerImpl(strategy : JPAPersistenceStrategy)
+        + release() : void
+        + getWeblog(id : String) : Weblog
+        + getWeblogByHandle(handle : String) : Weblog
+        + getWeblogByHandle(handle : String, enabled : Boolean) : Weblog
+        + saveWeblog(weblog : Weblog) : void
+        + addWeblog(weblog : Weblog) : void
+        + removeWeblog(weblog : Weblog) : void
+        - removeWeblogContents(weblog : Weblog) : void
+        - removeTags(weblog : Weblog) : void
+        - removeTagAggregates(weblog : Weblog) : void
+        - removePings(weblog : Weblog) : void
+        - removeTemplates(weblog : Weblog) : void
+        - removeFolders(weblog : Weblog) : void
+        - removeMediaFiles(weblog : Weblog) : void
+        - removeEntries(weblog : Weblog) : void
+        - removeCategories(weblog : Weblog) : void
+        - removePermissions(weblog : Weblog) : void
+        + saveTemplate(template : WeblogTemplate) : void
+        + removeTemplate(template : WeblogTemplate) : void
+        + getPage(id : String) : WeblogTemplate
+        + getPages(weblog : Weblog) : List<WeblogTemplate>
+    }
+    
+    interface WeblogEntryManager {
+        + {abstract} getWeblogEntry(id : String) : WeblogEntry
+        + {abstract} getWeblogEntryByAnchor(weblog : Weblog, anchor : String) : WeblogEntry
+        + {abstract} getWeblogEntries(criteria : WeblogEntrySearchCriteria) : List<WeblogEntry>
+        + {abstract} getNextEntry(current : WeblogEntry, catName : String, locale : String) : WeblogEntry
+        + {abstract} getPreviousEntry(current : WeblogEntry, catName : String, locale : String) : WeblogEntry
+        + {abstract} getWeblogEntryCount(weblog : Weblog) : long
+        + {abstract} saveWeblogEntry(entry : WeblogEntry) : void
+        + {abstract} removeWeblogEntry(entry : WeblogEntry) : void
+        + {abstract} getComment(id : String) : WeblogEntryComment
+        + {abstract} getComments(entry : WeblogEntry) : List<WeblogEntryComment>
+        + {abstract} saveComment(comment : WeblogEntryComment) : void
+        + {abstract} removeComment(comment : WeblogEntryComment) : void
+        + {abstract} applyCommentDefaultsToEntries(weblog : Weblog) : void
+    }
+    
+    class JPAWeblogEntryManagerImpl {
+        - strategy : JPAPersistenceStrategy
+        
+        + JPAWeblogEntryManagerImpl(strategy : JPAPersistenceStrategy)
+        + release() : void
+        + getWeblogEntry(id : String) : WeblogEntry
+        + getWeblogEntryByAnchor(weblog : Weblog, anchor : String) : WeblogEntry
+        + getWeblogEntries(criteria : WeblogEntrySearchCriteria) : List<WeblogEntry>
+        + saveWeblogEntry(entry : WeblogEntry) : void
+        + removeWeblogEntry(entry : WeblogEntry) : void
+        + getComment(id : String) : WeblogEntryComment
+        + getComments(entry : WeblogEntry) : List<WeblogEntryComment>
+        + saveComment(comment : WeblogEntryComment) : void
+        + removeComment(comment : WeblogEntryComment) : void
+    }
+}
+
+package "Persistence" <<Rectangle>> {
+    class JPAPersistenceStrategy {
+        - entityManager : EntityManager
+        
+        + store(obj : Object) : void
+        + remove(obj : Object) : void
+        + flush() : void
+        + getNamedQuery(queryName : String) : Query
+        + getDynamicQuery(queryString : String) : Query
+    }
+}
+
+' ============================================
+' RELATIONSHIPS
+' ============================================
+
+' Composition relationships with cardinality
+Weblog "1" *-- "0..*" WeblogEntry : contains >
+Weblog "1" *-- "0..*" WeblogCategory : organizes >
+Weblog "1" *-- "0..*" WeblogEntryTag : has >
+WeblogEntry "1" *-- "0..*" WeblogEntryComment : has >
+WeblogEntry "0..*" -- "1" WeblogCategory : categorized by >
+WeblogEntry "1" *-- "0..*" WeblogEntryTag : tagged with >
+
+' Association with enums
+WeblogEntry "1" -- "1" PubStatus : has status >
+WeblogEntryComment "1" -- "1" CommentStatus : has status >
+
+' Manager dependencies
+WeblogManager <|.. JPAWeblogManagerImpl : implements
+WeblogEntryManager <|.. JPAWeblogEntryManagerImpl : implements
+
+' Manager manages POJOs
+WeblogManager ..> Weblog : <<manages>>
+WeblogEntryManager ..> WeblogEntry : <<manages>>
+WeblogEntryManager ..> WeblogEntryComment : <<manages>>
+
+' Implementation dependencies
+JPAWeblogManagerImpl --> JPAPersistenceStrategy : uses >
+JPAWeblogEntryManagerImpl --> JPAPersistenceStrategy : uses >
+
+' Cross-package dependencies
+JPAPersistenceStrategy ..> Weblog : persists
+JPAPersistenceStrategy ..> WeblogEntry : persists
+JPAPersistenceStrategy ..> WeblogEntryComment : persists
+
+note right of Weblog
+  Core domain entity representing
+  a blog/website. Contains configuration
+  and relationships to entries.
+end note
+
+note right of JPAWeblogManagerImpl
+  Refactored: removeWeblogContents()
+  now delegates to 9 helper methods
+  reducing complexity from CC=25 to CC=1
+end note
+
+@enduml
